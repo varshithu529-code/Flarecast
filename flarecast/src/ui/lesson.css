@@ -1,0 +1,40 @@
+.ionosphere-lesson, .storm-lesson { margin-top: 1rem; }
+.ionosphere-lesson figure, .storm-lesson { margin: .8rem 0; }
+.radio-modes { margin-top: .75rem; }
+
+.lesson-diagram {
+  display: block;
+  width: min(100%, 49rem);
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: .72rem;
+  background: radial-gradient(ellipse at 55% 68%, #162f51, #08172e 73%);
+}
+.lesson-diagram text {
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 20px;
+  font-weight: 650;
+  fill: #eff7ff;
+}
+.lesson-diagram .diagram-secondary { font-size: 17px; fill: #bcd5ef; }
+.diagram-line, .diagram-leader, .magnetic-lines, .diagram-weakened, .diagram-limb {
+  fill: none; stroke: #b5dcff; stroke-width: 2.5;
+}
+.diagram-leader { stroke-width: 1.7; }
+.diagram-dot { fill: #d9efff; }
+.diagram-ocean { fill: #235986; }
+.diagram-limb { stroke-width: 1.3; }
+.diagram-ground { fill: #173f69; stroke: #86b9e3; stroke-width: 2; }
+.diagram-band { fill: #4f9bea80; }
+.diagram-weakened { stroke: #a7c3dc; stroke-dasharray: 5 7; stroke-width: 2; }
+.magnetic-lines { stroke: #69aaf0; stroke-width: 2; }
+.diagram-sun { mix-blend-mode: screen; }
+.cme-flow { stroke-dasharray: 12 7; }
+.lesson-diagram .travel::before { content: none; animation: none; }
+.ionosphere-lesson figcaption, .storm-lesson figcaption { max-width: 49rem; margin-top: .65rem; }
+.ionosphere-lesson figcaption p, .storm-lesson figcaption p { margin: .35rem 0; }
+
+@media (prefers-reduced-motion: no-preference) and (pointer: fine) {
+  .cme-flow { animation: cme-direction 1.3s linear 3; }
+}
+@keyframes cme-direction { to { stroke-dashoffset: -19; } }

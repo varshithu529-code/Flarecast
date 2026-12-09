@@ -1,0 +1,12 @@
+{
+  "name": "flarecast-storm-replay-workspace",
+  "private": true,
+  "scripts": {
+    "dev": "npm --prefix flarecast run dev",
+    "build": "npm --prefix flarecast run build",
+    "preview": "npm --prefix flarecast run preview --",
+    "test": "npm --prefix flarecast test",
+    "test:browser": "npm --prefix flarecast run test:browser",
+    "pretest:browser": "npm run build"
+  }
+}
