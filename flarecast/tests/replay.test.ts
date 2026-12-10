@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { getReplaySnapshot } from '../src/application/replay.ts'
 import { may2024Records, replaySteps } from '../src/data/may-2024.ts'
+import { formatIST, formatUTC } from '../src/domain/time.ts'
 
 const [warning, alert, extension] = may2024Records
 const snapshot = (at: Parameters<typeof getReplaySnapshot>[1]) => getReplaySnapshot(may2024Records, at)
@@ -62,4 +63,14 @@ test('Rewinding from the last checkpoint reconstructs an empty earlier snapshot'
     warnings: [],
     observations: [],
   })
+})
+
+test('Space-weather time formatting is fixed to IST and retains the UTC instant', () => {
+  const value = '2026-12-09T05:27:00Z'
+  assert.equal(formatIST(value), '9 Dec 2026 · 10:57 AM IST')
+  assert.equal(formatUTC(value), '9 Dec 2026 · 5:27:00 AM UTC')
+})
+
+test('IST formatting rolls late UTC timestamps into the following India calendar day', () => {
+  assert.equal(formatIST('2026-12-31T20:45:00Z'), '1 Jan 2027 · 2:15 AM IST')
 })

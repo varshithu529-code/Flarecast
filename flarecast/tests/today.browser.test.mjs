@@ -76,7 +76,7 @@ test('Today uses a dated fallback, supports topic and timeline selection, and li
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320)
 
     await page.getByRole('link', { name: 'Replay' }).click()
-    await page.getByText('Historical data · May 2024').waitFor()
+    await page.getByRole('heading', { name: 'Storm Replay', exact: true }).waitFor()
     await page.goBack()
     await page.getByRole('heading', { name: 'Today', exact: true }).waitFor()
   }, true)
@@ -126,7 +126,7 @@ test('Preferences persist, suppress duplicate observations, and rearm after a lo
     const notice = page.getByText(/First matching report/)
     const observation = page.getByRole('region', { name: 'Latest observation' })
     await notice.waitFor()
-    const initial = await notice.innerText()
+    const initialAt = await notice.locator('time').first().getAttribute('datetime')
 
     async function refresh() {
       const completed = page.waitForResponse(scalesUrl)
@@ -136,10 +136,10 @@ test('Preferences persist, suppress duplicate observations, and rearm after a lo
 
     reportedAt += 1000
     await refresh()
-    assert.equal(await notice.innerText(), initial)
+    assert.equal(await notice.locator('time').first().getAttribute('datetime'), initialAt)
     await page.reload()
     await notice.waitFor()
-    assert.equal(await notice.innerText(), initial)
+    assert.equal(await notice.locator('time').first().getAttribute('datetime'), initialAt)
     await page.getByText('In-app alert preferences', { exact: true }).press('Enter')
     assert.equal(await page.getByLabel('Minimum level').inputValue(), '4')
 
@@ -160,7 +160,7 @@ test('Preferences persist, suppress duplicate observations, and rearm after a lo
     level = 4
     await refresh()
     await notice.waitFor()
-    assert.notEqual(await notice.innerText(), initial)
+    assert.notEqual(await notice.locator('time').first().getAttribute('datetime'), initialAt)
   })
 })
 

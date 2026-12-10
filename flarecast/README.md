@@ -32,6 +32,12 @@ This serves the built `dist` files locally; it does not deploy them to a hosting
 | `src/ui` | Render a snapshot and provide keyboard-accessible navigation |
 | `tests` | Acceptance tests and offline Chromium verification |
 
+Today’s flare badge opens a scroll-driven replay of the exact selected NOAA GOES X-ray record. It shows the reported class and peak (or end when no peak is reported); the scene does not invent an event light curve, active-region location, or spacecraft identification. The Sun–Earth and spacecraft imagery is illustrative.
+
+Learn’s four chapters share one on-demand Three.js scene and playhead. Astronaut POV and exterior camera are two views of that scene. Chapter instrument readings, the ground HF comparison, and the optional synthesized radio tone are simulations, independent of Today’s selected flare. If WebGL or its assets are unavailable, the accessible SVG illustrations remain available. Reduced-motion mode opens on a still frame and keeps chapter navigation enabled.
+
+Space-weather times are formatted with the explicit `Asia/Kolkata` timezone. UTC instants remain available in source-time disclosures so they can be checked against NOAA.
+
 Replay uses official issue minutes as publication timestamps. Actual public delivery times are unavailable. Forecasts remain historical evidence after their windows end. At minute resolution, the stated end minute is included in the window. Observations and extensions each have their own publication gate. An observation’s recorded threshold time does not imply the storm’s onset, peak, end, or actual effects on technology.
 
 The source data covers three records, so other NOAA products from this storm are outside the replay. The full NOAA weekly issue archive is included in `source/NOAA-SWPC-PRF-2541.pdf`. Each record also links to its wording source.

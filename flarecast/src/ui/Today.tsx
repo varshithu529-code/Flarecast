@@ -1,30 +1,31 @@
 import { useState } from 'react'
+import type { MouseEvent } from 'react'
 import { useToday } from '../application/useToday'
+import { useFlare } from '../application/useFlare'
+import { inIndia } from '../domain/flare'
+import type { FlareSelection } from '../domain/flare'
+import { TodayReplay } from './cinema/TodayReplay'
 import { alertsSourceUrl, scalesGuideUrl, scalesUrl } from '../data/noaa/feeds'
 import { bulletinImpacts, scaleNames } from '../domain/today'
 import type { Observation, ScaleCode, Topic } from '../domain/today'
 import { AlertPreferences } from './AlertPreferences'
 import { OrbitCredits } from './ObservatorySky'
-import { FlareBadge, SolarObservation } from './SolarObservation'
+import { SolarObservation } from './SolarObservation'
 
 const labels: Record<Topic, string> = {
-  gps: 'GPS & maps',
-  radio: 'HF radio',
-  satellites: 'Satellites',
-  power: 'Power',
+  gps: 'GPS & maps', radio: 'HF radio', satellites: 'Satellites', power: 'Power',
 }
 const codes = Object.keys(scaleNames) as ScaleCode[]
-const date = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', dateStyle: 'medium' })
 
 function Timestamp({ value, now }: { value: string; now?: number }) {
+  const local = inIndia(value)
   const minutes = now === undefined ? null : Math.floor((now - Date.parse(value)) / 60_000)
   const age = minutes === null ? '' : minutes < 0 ? 'Ahead of device clock'
     : minutes < 1 ? 'Less than 1 min ago' : minutes < 60 ? `${minutes} min ago`
     : minutes < 1440 ? `${Math.floor(minutes / 60)} hr ago` : `${Math.floor(minutes / 1440)} d ago`
-
   return (
     <span className="timestamp">
-      <time dateTime={value}>{date.format(new Date(value))}, {value.split('T')[1]?.replace('Z', '')} UTC</time>
+      <time dateTime={value} title={value}>{local.date}, {local.time}</time>
       {age && <span className="age">{age}</span>}
     </span>
   )
@@ -34,7 +35,6 @@ const appTime = (ms: number) => new Date(ms).toISOString().slice(0, 19) + 'Z'
 
 function FeedNotice({ feed }: { feed: ReturnType<typeof useToday>['observation' | 'bulletins'] }) {
   if (feed.state === 'loading') return <p role="status">Checking NOAA…</p>
-
   return (
     <>
       <p className="last-checked">Last checked <Timestamp value={appTime(feed.checkedAt)} /></p>
@@ -61,6 +61,10 @@ export function Today() {
   const current = 'saved' in observation ? observation.saved.data : undefined
   const items = 'saved' in bulletins ? bulletins.saved.data.slice(0, 6) : []
   const latest = items[0]
+  const [flareRefresh, setFlareRefresh] = useState(0)
+  const flare = useFlare(flareRefresh)
+  const [playingFlare, setPlayingFlare] = useState<FlareSelection>()
+  const flareInstant = flare?.peak ?? flare?.end
   const [id, setId] = useState<string | null>(null)
   const [topic, setTopic] = useState<Topic>('gps')
   const selected = items.find(item => item.id === id) ?? latest
@@ -69,6 +73,14 @@ export function Today() {
     /^Potential Impacts:[ \t]*(?:\n[ \t]*)?((?:Area|Region|Geographic)[^\n]*)/im,
   )?.[1]
   const subject = topic === 'satellites' ? 'satellites' : topic === 'power' ? 'power systems' : labels[topic]
+
+  function openFlareReplay(event: MouseEvent<HTMLButtonElement>) {
+    if (!flare) return
+
+    // Give the dialog the correct focus target even after touch activation.
+    event.currentTarget.focus({ preventScroll: true })
+    setPlayingFlare(flare)
+  }
 
   return (
     <main className="today">
@@ -90,7 +102,38 @@ export function Today() {
                 <a href={alertsSourceUrl}>NOAA warning source</a>
               </p>
           )}
-          <FlareBadge />
+          {flare && (
+            <div className="flare-report">
+              <button
+                type="button"
+                className="flare-class"
+                aria-haspopup="dialog"
+                aria-label={`Open ${flare.className} flare replay`}
+                onClick={openFlareReplay}
+              >
+                {flare.className}
+              </button>
+
+              <div>
+                <strong>{flare.status === 'sample' ? 'Sample flare' : 'Latest reported flare'}</strong>
+                {flareInstant && (
+                  <span>
+                    {flare.peak ? 'Peak ' : 'Ended '}<Timestamp value={flareInstant} />
+                    {flare.status === 'cached' && ' · Cached'}
+                  </span>
+                )}
+              </div>
+
+              <button
+                type="button"
+                className="flare-replay-action"
+                aria-haspopup="dialog"
+                onClick={openFlareReplay}
+              >
+                Replay flare <span aria-hidden="true">→</span>
+              </button>
+            </div>
+          )}
         </div>
         <OrbitCredits />
       </section>
@@ -105,7 +148,6 @@ export function Today() {
             </button>
           ))}
         </div>
-
         {selected ? (
           <>
             <p className="publication-context" role="status">
@@ -130,15 +172,12 @@ export function Today() {
             </details>
           </>
         ) : <p>{bulletins.state === 'loading' ? 'Checking NOAA bulletins…' : 'No bulletin available to assess impacts.'}</p>}
-
-        <p className="publication-context">
-          <strong>General education</strong> · <a href="#learn">How space weather can affect technology</a>
-        </p>
+        <p className="publication-context"><strong>General education</strong> · <a href="#learn">How space weather can affect technology</a></p>
       </section>
 
       <section className="panel observation-tools" aria-label="Observation tools">
         <div className="field-row">
-          <button type="button" className="refresh-button" onClick={refresh}>Refresh feeds</button>
+          <button type="button" className="refresh-button" onClick={() => { refresh(); setFlareRefresh(key => key + 1) }}>Refresh feeds</button>
           <a href={scalesUrl}>NOAA observation feed</a>
           <a href={scalesGuideUrl}>About the scales</a>
         </div>
@@ -154,18 +193,15 @@ export function Today() {
             <>
               <h3 className="issued-title">{latest.title}</h3>
               <p className="reported">Issued <Timestamp value={latest.issuedAt} now={now} /></p>
-              {latest.validUntil && (
-                <p className="reported">
-                  {now >= Date.parse(latest.validUntil) + 60_000 ? 'Stated window ended ' : 'Stated end '}
-                  <Timestamp value={latest.validUntil} />
-                </p>
-              )}
+              {latest.validUntil && <p className="reported">
+                {now >= Date.parse(latest.validUntil) + 60_000 ? 'Stated window ended ' : 'Stated end '}
+                <Timestamp value={latest.validUntil} />
+              </p>}
             </>
           ) : bulletins.state === 'live' ? <p>NOAA returned no recent bulletins.</p> : null}
           <FeedNotice feed={bulletins} />
           <a href={alertsSourceUrl}>NOAA SWPC bulletin source</a>
         </section>
-
         <section className="panel activity" aria-labelledby="activity-heading">
           <h2 id="activity-heading">Recent activity</h2>
           {bulletins.state === 'fallback' && <p>From the dated bulletin snapshot.</p>}
@@ -184,6 +220,7 @@ export function Today() {
           </ol>
         </section>
       </div>
+      {playingFlare && <TodayReplay record={playingFlare} onClose={() => setPlayingFlare(undefined)} />}
     </main>
   )
 }

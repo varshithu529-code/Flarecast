@@ -175,8 +175,20 @@ main .field-row button:last-child:not([aria-pressed="true"]) {
   background: #332516;
 }
 .observatory-alert strong, .observatory-alert span { display: block; }
-.flare-report { display: flex; gap: .65rem; align-items: center; margin-top: .75rem; font-size: .875rem; }
-.flare-report span { display: block; color: var(--quiet); }
+.flare-report {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: .65rem;
+  align-items: center;
+  margin-top: .75rem;
+  font-size: .875rem;
+}
+
+.flare-report span {
+  display: block;
+  color: var(--quiet);
+}
+
 .flare-class {
   flex: 0 0 auto;
   white-space: nowrap;
@@ -187,6 +199,38 @@ main .field-row button:last-child:not([aria-pressed="true"]) {
   font-weight: 780;
   padding: .35rem .65rem;
 }
+
+.flare-report .flare-replay-action {
+  grid-column: 2;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: .3em;
+  min-height: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: .2rem;
+  background: transparent;
+  color: var(--ice);
+  font-size: inherit;
+  line-height: 1.25;
+}
+
+.flare-report .flare-replay-action span {
+  color: inherit;
+}
+
+.flare-report .flare-replay-action:focus-visible {
+  outline: 2px solid var(--ice);
+  outline-offset: 3px;
+}
+
+@media (pointer: coarse) {
+  .flare-report .flare-replay-action {
+    min-height: 2.75rem;
+  }
+}
+
 .observation-tools { display: grid; gap: .75rem; }
 .solar-frame figure { margin: .85rem 0 0; }
 .solar-frame img {

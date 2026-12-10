@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Observation, ScaleCode } from '../domain/today'
 import { scaleNames } from '../domain/today'
+import { formatIST, formatUTC } from '../domain/time'
 
 type Preferences = { enabled: boolean; family: ScaleCode; minimum: number }
 type Episode = { at: string; level: number } | null
@@ -118,7 +119,12 @@ export function AlertPreferences({ current }: { current: Observation | undefined
       {enabled && episode && level !== undefined && level >= minimum && (
         <p role="status" className="feed-notice">
           NOAA observation met your threshold at {family}{episode.level}. First matching report{' '}
-          <time dateTime={episode.at}>{episode.at.replace('T', ' ').replace('Z', ' UTC')}</time>.
+          <time dateTime={episode.at}>{formatIST(episode.at)}</time>
+          {' · UTC source '}
+          <details className="timestamp-source">
+            <summary>Show source time</summary>
+            <time dateTime={episode.at}>{formatUTC(episode.at)}</time>
+          </details>.
         </p>
       )}
     </div>

@@ -1,6 +1,11 @@
 import { useState } from 'react'
 import { GeomagneticLesson, IonosphereLesson } from './IonosphereLesson'
 import { may2024Records } from '../data/may-2024'
+import { LearnCinema } from './cinema/LearnCinema'
+import { CinemaCredits } from './cinema/CinemaCredits'
+import type { LessonEntry } from './cinema/LearnCinema'
+import { chapters } from './cinema/timeline'
+import { inIndia } from '../domain/flare'
 
 const paths = {
   flare: {
@@ -14,40 +19,157 @@ const paths = {
 }
 
 const [mayWarning, mayAlert] = may2024Records
-const octoberArchive = 'https://www.ngdc.noaa.gov/stp/space-weather/swpc-products/weekly_reports/PRFs_of_SGD/2024/10/prf2563.pdf#page=6'
+const forecastThreshold = 'G3 (Strong) or greater'
 
 const comparison = [
   {
     name: '10 May 2024',
-    forecast: mayWarning.predictedScale,
     warning: mayWarning.publishedAt,
-    observed: mayAlert.observedScale,
-    alert: mayAlert.publishedAt,
     threshold: mayAlert.observedAt,
-    source: mayWarning.source.links[0].url,
-    observationSource: mayAlert.source.links[1].url,
+    thresholdSource: null,
+    alert: mayAlert.publishedAt,
+    level: mayAlert.observedScale,
+    links: [
+      {
+        label: 'NOAA weekly issue log · warning (PDF)',
+        url: mayWarning.source.links[0].url,
+      },
+      {
+        label: 'NOAA weekly issue log · alert (PDF)',
+        url: mayAlert.source.links[0].url,
+      },
+      {
+        label: 'Original NOAA alert text · forwarded copy',
+        url: mayAlert.source.links[1].url,
+      },
+      {
+        label: 'Transpower event log · threshold corroboration (PDF)',
+        url: mayWarning.source.links[1].url,
+      },
+    ],
   },
   {
     name: '10 October 2024',
-    forecast: 'G3 or greater',
     warning: '2024-10-10T15:42Z',
-    observed: 'G4 (Severe)',
+    threshold: '2024-10-10T16:57Z',
+    thresholdSource: 'SWPC statement quoted by KSAT',
     alert: '2024-10-10T17:05Z',
-    threshold: null,
-    source: octoberArchive,
-    observationSource: 'https://www.spaceweather.gov/news/g4-severe-geomagnetic-storm-levels-continue-be-observed',
+    level: 'G4 (Severe)',
+    links: [
+      {
+        label: 'NOAA weekly issue log · warning and alert (PDF)',
+        url: 'https://www.ngdc.noaa.gov/stp/space-weather/swpc-products/weekly_reports/PRFs_of_SGD/2024/10/prf2563.pdf#page=6',
+      },
+      {
+        label: 'NOAA’s later G4 update',
+        url: 'https://www.spaceweather.gov/news/g4-severe-geomagnetic-storm-levels-continue-be-observed',
+      },
+      {
+        label: 'SWPC threshold time quoted by KSAT',
+        url: 'https://www.ksat.com/weather/2024/10/10/geomagnetic-storm-watch-impact-on-texas-and-san-antonio/',
+      },
+    ],
   },
-]
+] as const
 
-const utc = (value: string) => value.slice(11, 16) + ' UTC'
+const minutesBetween = (first: string, second: string) =>
+  (Date.parse(second) - Date.parse(first)) / 60_000
 
+function ComparisonTime({ at, utc = false }: { at: string; utc?: boolean }) {
+  const local = inIndia(at)
+
+  return (
+    <time dateTime={at}>
+      {utc ? at.replace('T', ' ').replace('Z', ' UTC') : `${local.date}, ${local.time}`}
+    </time>
+  )
+}
+
+function StormComparison() {
+  return (
+    <section className="panel" aria-labelledby="comparison-title">
+      <h2 id="comparison-title">From warning to alert</h2>
+      <p>
+        A warning tells you what forecasters expect. An alert reports what instruments have
+        detected. Follow two historical storms to see how those times can differ.
+      </p>
+      <p>
+        G4 falls within a forecast of G3 or greater. Each card shows the level reported in
+        the selected alert.
+      </p>
+
+      <div className="comparison-grid">
+        {comparison.map(event => (
+          <article className="bulletin" key={event.name}>
+            <h3>{event.name}</h3>
+
+            <dl>
+              <dt>Warning issued</dt>
+              <dd><ComparisonTime at={event.warning} /> · {forecastThreshold} expected</dd>
+
+              <dt>Threshold reached</dt>
+              <dd>
+                <ComparisonTime at={event.threshold} /> · {event.level} observed
+                {event.thresholdSource && <> ({event.thresholdSource})</>}
+              </dd>
+
+              <dt>Alert issued</dt>
+              <dd><ComparisonTime at={event.alert} /> · {event.level} reported</dd>
+            </dl>
+
+            <p>
+              {event.thresholdSource ? 'The reported G4 threshold came' : 'G4 was observed'}
+              {' '}{minutesBetween(event.warning, event.threshold)} minutes after the warning.
+              {' '}NOAA issued the alert {minutesBetween(event.threshold, event.alert)} minutes later.
+            </p>
+
+            <details className="source">
+              <summary>Sources and UTC times</summary>
+              <dl>
+                <dt>Warning issued</dt>
+                <dd><ComparisonTime at={event.warning} utc /></dd>
+                <dt>Threshold reached</dt>
+                <dd><ComparisonTime at={event.threshold} utc /></dd>
+                <dt>Alert issued</dt>
+                <dd><ComparisonTime at={event.alert} utc /></dd>
+              </dl>
+
+              {event.thresholdSource && (
+                <p>The NOAA weekly issue log leaves the threshold time blank.</p>
+              )}
+
+              <ul>
+                {event.links.map(link => (
+                  <li key={link.url}><a href={link.url}>{link.label}</a></li>
+                ))}
+              </ul>
+            </details>
+          </article>
+        ))}
+      </div>
+    </section>
+  )
+}
 export function Learn() {
   const [path, setPath] = useState<keyof typeof paths>('flare')
   const selected = paths[path]
+  const [entry, setEntry] = useState<LessonEntry>()
 
   return (
     <main className="learn">
       <h1>Learn</h1>
+      <section className="panel cin-launch" aria-labelledby="orbit-lesson">
+        <div>
+          <h2 id="orbit-lesson">Solar flares from orbit</h2>
+          <button type="button" onClick={() => setEntry({ chapter: 0, all: true })}>Play all chapters</button>
+        </div>
+        <ol>
+          {chapters.map((chapter, index) => (
+            <li key={chapter.name}><button type="button" onClick={() => setEntry({ chapter: index, all: false })}>{chapter.name}</button></li>
+          ))}
+        </ol>
+        <details className="source"><summary>Cinematic credits</summary><CinemaCredits orbital /></details>
+      </section>
       <section className="panel" aria-labelledby="diagram-title">
         <h2 id="diagram-title">From the Sun to Earth</h2>
         <div className="field-row" role="group" aria-label="Sun–Earth paths">
@@ -57,10 +179,8 @@ export function Learn() {
             </button>
           ))}
         </div>
-
         {path === 'flare' ? <IonosphereLesson /> : <GeomagneticLesson />}
         <a href={selected.source}>NOAA SWPC explanation</a>
-
         <details className="source">
           <summary>Glossary</summary>
           <dl>
@@ -74,29 +194,8 @@ export function Learn() {
         </details>
       </section>
 
-      <section className="panel" aria-labelledby="comparison-title">
-        <h2 id="comparison-title">Compare two geomagnetic storms</h2>
-        <p>Both use NOAA’s G scale. The observed levels below come from the selected alerts.</p>
-        <div className="comparison-grid">
-          {comparison.map(event => (
-            <article className="bulletin" key={event.name}>
-              <h3>{event.name}</h3>
-              <dl>
-                <dt>Forecast level</dt><dd>{event.forecast}</dd>
-                <dt>Warning issued</dt><dd><time dateTime={event.warning}>{utc(event.warning)}</time></dd>
-                <dt>Observed level in alert</dt><dd>{event.observed}</dd>
-                <dt>Alert issued</dt><dd><time dateTime={event.alert}>{utc(event.alert)}</time></dd>
-                <dt>Threshold reached</dt>
-                <dd>{event.threshold ? (
-                  <time dateTime={event.threshold}>{utc(event.threshold)}</time>
-                ) : 'Not documented in the linked alert log'}</dd>
-              </dl>
-              <a href={event.source}>NOAA issue log</a>{' · '}
-              <a href={event.observationSource}>Observation source</a>
-            </article>
-          ))}
-        </div>
-      </section>
+      <StormComparison />
+      {entry && <LearnCinema entry={entry} onClose={() => setEntry(undefined)} />}
     </main>
   )
 }
